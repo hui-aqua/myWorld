@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Countries 3D Visualization - 世界国家3D可视化</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js" defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f3f5f8;
+            color: #1f2937;
+            font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        .header {
+            padding: 20px;
+            color: #fff;
+            background: #1f2937;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+        }
+
+        .header h1 {
+            margin-bottom: 8px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.88;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .viz-area {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        #plot {
+            min-height: 640px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #d7dde7;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+        }
+
+        .projections {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .projection-panel {
+            min-height: 320px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #d7dde7;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+        }
+
+        .projection-plot {
+            width: 100%;
+            height: 320px;
+        }
+
+        .sidebar {
+            width: 280px;
+            max-height: 640px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #d7dde7;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+        }
+
+        .sidebar h3 {
+            margin-bottom: 15px;
+            color: #111827;
+            font-size: 16px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 6px;
+            margin-bottom: 12px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+        }
+
+        .legend-item:hover {
+            background: #f8fafc;
+            border-color: #dbe3ef;
+        }
+
+        .legend-item.is-active {
+            background: #eef6ff;
+            border-color: #93c5fd;
+        }
+
+        .legend-item.is-dimmed {
+            opacity: 0.35;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            margin-right: 10px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .legend-label {
+            color: #4b5563;
+        }
+
+        .control-section {
+            margin-bottom: 18px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .scale-toggle {
+            width: 100%;
+            min-height: 38px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #111827;
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .scale-toggle + .scale-toggle {
+            margin-top: 10px;
+        }
+
+        .scale-toggle:hover {
+            background: #eef6ff;
+            border-color: #93c5fd;
+        }
+
+        .info-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .info-text {
+            color: #4b5563;
+            font-size: 12px;
+            line-height: 1.65;
+        }
+
+        .info-text strong {
+            color: #111827;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 640px;
+            padding: 20px;
+            color: #4b5563;
+            text-align: center;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .category-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .category-btn {
+            width: 100%;
+            min-height: 36px;
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #111827;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .category-btn:hover {
+            background: #eef6ff;
+            border-color: #93c5fd;
+        }
+
+        .category-btn.active {
+            background: #dbeafe;
+            border-color: #3b82f6;
+        }
+
+        .data-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #d7dde7;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+        }
+
+        .data-panel h3 {
+            margin-bottom: 15px;
+            color: #111827;
+            font-size: 16px;
+        }
+
+        .data-display {
+            max-height: 240px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .country-item {
+            padding: 8px;
+            margin-bottom: 6px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .country-item:hover {
+            background: #eef6ff;
+            border-color: #93c5fd;
+        }
+
+        .country-name {
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+
+        .country-data {
+            color: #4b5563;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .projections {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: none;
+            }
+
+            #plot,
+            .loading {
+                min-height: 520px;
+            }
+        }
+
+        .modebar {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>World Countries 3D Visualization</h1>
+        <p>X轴：面积(万km²) | Y轴：人口(百万) | Z轴：GDP(十亿$) | 颜色：大洲</p>
+    </div>
+
+    <div class="container">
+        <main class="viz-area">
+            <div id="plot">
+                <div class="loading">加载数据中...</div>
+            </div>
+
+            <section class="projections" aria-label="二维投影图">
+                <div class="projection-panel">
+                    <div id="projection-xy" class="projection-plot"></div>
+                </div>
+                <div class="projection-panel">
+                    <div id="projection-xz" class="projection-plot"></div>
+                </div>
+                <div class="projection-panel">
+                    <div id="projection-yz" class="projection-plot"></div>
+                </div>
+            </section>
+
+            <div class="data-panel">
+                <h3>国家数据 (按面积降序)</h3>
+                <div id="data-display" class="data-display">
+                    <div style="color: #999; text-align: center; padding: 20px;">加载数据中...</div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="sidebar">
+            <div class="control-section">
+                <h3>坐标缩放</h3>
+                <button id="scale-toggle" class="scale-toggle" type="button" aria-pressed="false">
+                    当前：Linear / No Scale
+                </button>
+                <button id="reference-plane-toggle" class="scale-toggle" type="button" aria-pressed="true">
+                    参考平面：显示
+                </button>
+            </div>
+
+            <div class="control-section">
+                <h3>国家类别</h3>
+                <div class="category-buttons">
+                    <button class="category-btn active" data-category="all">全部国家</button>
+                    <button class="category-btn" data-category="category1">类别1：平面1外</button>
+                    <button class="category-btn" data-category="category2">类别2：平面1和2间</button>
+                    <button class="category-btn" data-category="category3">类别3：平面2内</button>
+                </div>
+            </div>
+
+            <h3>大洲图例</h3>
+            <div id="legend"></div>
+
+            <div class="info-section">
+                <h3>操作说明</h3>
+                <div class="info-text">
+                    <strong>鼠标操作：</strong><br>
+                    拖动：旋转视图<br>
+                    滚轮：缩放<br>
+                    悬停：查看国家信息<br>
+                    双击：重置视图<br><br>
+                    <strong>投影图：</strong><br>
+                    X-Y：面积 × 人口<br>
+                    X-Z：面积 × GDP<br>
+                    Y-Z：人口 × GDP<br><br>
+                    <strong>参考平面：</strong><br>
+                    Linear模式显示<br>
+                    平面1：面积500万km²，人口500百万，GDP10000十亿$<br>
+                    平面2：面积100万km²，人口100百万，GDP2000十亿$<br><br>
+                    <strong>数据说明：</strong><br>
+                    共195个国家/地区<br>
+                    气泡大小：统一固定<br>
+                    颜色：按大洲分类<br>
+                    坐标缩放：可切换 Log / Linear
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script id="embedded-csv" type="text/plain">
+Country,Area,Population,GDP,Continent
+Afghanistan,652864,41128771,20000,Asia
+Albania,28748,2877800,15000,Europe
+Algeria,2381741,45903656,180000,Africa
+Andorra,468,77584,3000,Europe
+Angola,1246700,36055560,60000,Africa
+Antigua and Barbuda,442,125644,1500,Americas
+Argentina,2780400,46649223,630000,Americas
+Armenia,29743,2881564,16000,Asia
+Australia,7692024,26425144,1180000,Oceania
+Austria,83871,9076829,518000,Europe
+Azerbaijan,86600,10223342,84000,Asia
+Bahamas,13878,407906,12000,Americas
+Bahrain,780,1748296,40000,Asia
+Bangladesh,148460,173562364,460000,Asia
+Barbados,430,287025,6500,Americas
+Belarus,207600,9340326,72000,Europe
+Belgium,30528,11590000,688000,Europe
+Belize,22966,405432,2000,Americas
+Benin,112622,13352864,16000,Africa
+Bhutan,38394,775324,3000,Asia
+Bolivia,1098581,12867401,43000,Americas
+Bosnia and Herzegovina,51197,3280819,24000,Europe
+Botswana,582000,2639827,19000,Africa
+Brazil,8515767,216422446,2170000,Americas
+Brunei,5765,449002,18000,Asia
+Bulgaria,110879,6878107,88000,Europe
+Burkina Faso,274222,23484621,22000,Africa
+Burundi,27834,14574309,3500,Africa
+Cabo Verde,4033,593149,2000,Africa
+Cambodia,181035,17056792,31000,Asia
+Cameroon,475442,28284898,39000,Africa
+Canada,9984670,40858949,2140000,Americas
+Central African Republic,622984,5683240,2500,Africa
+Chad,1284000,19451005,13000,Africa
+Chile,756096,20007457,366000,Americas
+China,9596961,1425887337,17960000,Asia
+Colombia,1141748,52085168,434000,Americas
+Comoros,2235,882988,1200,Africa
+Congo,2344858,6108869,11000,Africa
+Costa Rica,51100,5180829,70000,Americas
+Croatia,56594,3880526,71000,Europe
+Cuba,109884,10241417,130000,Americas
+Cyprus,9251,1291671,32000,Europe
+Czech Republic,78867,10510785,282000,Europe
+Democratic Republic of the Congo,2344858,99010512,42000,Africa
+Denmark,43094,5960827,405000,Europe
+Djibouti,23200,1120578,4000,Africa
+Dominica,751,72969,600,Americas
+Dominican Republic,48671,11056884,105000,Americas
+East Timor,14874,1341000,3000,Asia
+Ecuador,276841,18190484,118000,Americas
+Egypt,1002450,110490103,476000,Africa
+El Salvador,21041,6366228,35000,Americas
+Equatorial Guinea,28051,1778598,11000,Africa
+Eritrea,121144,6333135,2000,Africa
+Estonia,45227,1365884,42000,Europe
+Eswatini,17364,1220514,4500,Africa
+Ethiopia,1104300,133880730,95000,Africa
+Fiji,18274,931045,5000,Oceania
+Finland,338424,5586639,388000,Europe
+France,643801,68290575,2782000,Europe
+Gabon,267668,2457647,22000,Africa
+Gambia,11295,2705992,2000,Africa
+Georgia,69700,3708596,20000,Asia
+Germany,357022,84995626,4080000,Europe
+Ghana,239535,35467550,77000,Africa
+Greece,131957,10339477,219000,Europe
+Grenada,344,129820,1200,Americas
+Guatemala,108889,18055448,95000,Americas
+Guinea,245857,14162309,18000,Africa
+Guinea-Bissau,36125,2105566,1500,Africa
+Guyana,214969,815458,8000,Americas
+Haiti,27750,11584996,20000,Americas
+Honduras,112090,10551336,32000,Americas
+Hungary,93028,9689010,226000,Europe
+Iceland,103000,406849,26000,Europe
+India,3287263,1436638564,3732000,Asia
+Indonesia,1904569,281747960,1317000,Asia
+Iran,1648195,91567416,500000,Asia
+Iraq,438317,44496122,251000,Asia
+Ireland,70273,5257595,529000,Europe
+Israel,20770,9656760,535000,Asia
+Italy,301340,57502227,2010000,Europe
+Jamaica,10991,2807570,16000,Americas
+Japan,377975,125124989,4234000,Asia
+Jordan,89342,10269620,46000,Asia
+Kazakhstan,2724900,20216341,250000,Asia
+Kenya,580367,54027487,118000,Africa
+Kiribati,811,140396,200,Oceania
+Kosovo,10887,1608970,19000,Europe
+Kuwait,17818,4380266,168000,Asia
+Kyrgyzstan,199949,7300992,43000,Asia
+Laos,236800,7752800,35000,Asia
+Latvia,64589,1862936,40000,Europe
+Lebanon,10452,6848925,27000,Asia
+Lesotho,30355,2171100,3500,Africa
+Liberia,111369,5379341,5000,Africa
+Libya,1759540,6871292,53000,Africa
+Liechtenstein,160,39760,7500,Europe
+Lithuania,65300,2801904,72000,Europe
+Luxembourg,2586,689409,85000,Europe
+Madagascar,587041,29404030,40000,Africa
+Malawi,118484,20606902,15000,Africa
+Malaysia,330803,34160669,527000,Asia
+Maldives,300,531275,6000,Asia
+Mali,1240192,23480131,22000,Africa
+Malta,316,544408,18000,Europe
+Marshall Islands,181,42050,300,Oceania
+Mauritania,1030700,4901981,9000,Africa
+Mauritius,2040,1299624,19000,Africa
+Mexico,1964375,128292734,1812000,Americas
+Micronesia,702,119374,400,Oceania
+Moldova,33846,3271171,21000,Europe
+Monaco,2.02,32000,6500,Europe
+Mongolia,1564110,3417873,20000,Asia
+Montenegro,13812,585695,7000,Europe
+Morocco,446550,37418410,158000,Africa
+Mozambique,799380,33897625,20000,Africa
+Myanmar,676578,54807478,66000,Asia
+Namibia,824269,2567012,18000,Africa
+Nauru,21,13050,120,Oceania
+Nepal,147516,30547580,46000,Asia
+Netherlands,41543,17895976,1260000,Europe
+New Zealand,270467,5256000,263000,Oceania
+Nicaragua,130373,7046311,40000,Americas
+Niger,1267000,26207977,17000,Africa
+Nigeria,923768,223804632,477000,Africa
+North Korea,120538,26069416,35000,Asia
+North Macedonia,25713,2071210,18000,Europe
+Norway,385207,5603300,530000,Europe
+Oman,309500,4857791,189000,Asia
+Pakistan,881913,240485658,378000,Asia
+Palau,459,18055,300,Oceania
+Palestine,6020,5228758,18000,Asia
+Panama,75420,4351869,74000,Americas
+Papua New Guinea,462840,10142619,30000,Oceania
+Paraguay,406752,6989015,40000,Americas
+Peru,1285216,34352719,360000,Americas
+Philippines,342911,119105242,582000,Asia
+Poland,312696,36821749,805000,Europe
+Portugal,92090,10569564,258000,Europe
+Qatar,11586,2977944,210000,Asia
+Romania,238391,19523621,301000,Europe
+Russia,17098242,144713314,2176000,Europe
+Rwanda,26338,13776698,12000,Africa
+Saint Kitts and Nevis,261,52441,900,Americas
+Saint Lucia,616,160522,2000,Americas
+Saint Vincent and the Grenadines,389,110589,900,Americas
+Samoa,2842,221167,1100,Oceania
+San Marino,61,34660,3500,Europe
+Sao Tome and Principe,964,230418,500,Africa
+Saudi Arabia,2149690,36408820,1199000,Asia
+Senegal,196722,18359228,28000,Africa
+Serbia,88361,6757322,79000,Europe
+Seychelles,455,125858,2000,Africa
+Sierra Leone,71740,8810808,8000,Africa
+Singapore,728,5975689,529000,Asia
+Slovakia,48845,5460721,268000,Europe
+Slovenia,20273,2119543,90000,Europe
+Solomon Islands,28896,720199,1700,Oceania
+Somalia,637657,18143378,8000,Africa
+South Africa,1221037,60142978,477000,Africa
+South Korea,100210,51780579,1877000,Asia
+South Sudan,644329,11593410,3500,Africa
+Spain,505990,48080134,1390000,Europe
+Sri Lanka,65610,21497310,84000,Asia
+Sudan,1861484,46874019,32000,Africa
+Suriname,163821,612385,4500,Americas
+Sweden,450295,10549347,704000,Europe
+Switzerland,41285,8776000,932000,Europe
+Syria,185180,22125249,27000,Asia
+Taiwan,36193,23859912,826000,Asia
+Tajikistan,143100,10607362,41000,Asia
+Tanzania,945087,65497748,150000,Africa
+Thailand,513120,71801279,504000,Asia
+Timor-Leste,14874,1341000,3000,Asia
+Togo,56785,9056021,13000,Africa
+Tonga,747,103252,600,Oceania
+Trinidad and Tobago,5130,1525663,32000,Americas
+Tunisia,163610,12262716,75000,Africa
+Turkey,783562,86776941,1149000,Asia
+Turkmenistan,488100,6518100,90000,Asia
+Tuvalu,26,12523,70,Oceania
+Uganda,241550,48582220,42000,Africa
+Ukraine,603550,36408996,376000,Europe
+United Arab Emirates,83600,9890400,616000,Asia
+United Kingdom,243610,67330000,3332000,Europe
+United States,9833520,339996563,27371000,Americas
+Uruguay,176215,3431555,68000,Americas
+Uzbekistan,447400,36165007,281000,Asia
+Vanuatu,12189,319500,1000,Oceania
+Vatican City,0.44,800,45,Europe
+Venezuela,916445,28301696,88000,Americas
+Vietnam,331212,98186856,429000,Asia
+Yemen,527968,37552821,23000,Asia
+Zambia,752612,20216884,28000,Africa
+Zimbabwe,390757,16642400,30000,Africa
+    </script>
+
+    <script>
+        const continentColors = {
+            Asia: '#ef4444',
+            Africa: '#14b8a6',
+            Europe: '#3b82f6',
+            Americas: '#f97316',
+            Oceania: '#8b5cf6'
+        };
+
+        const continentNames = {
+            Asia: '亚洲',
+            Africa: '非洲',
+            Europe: '欧洲',
+            Americas: '美洲',
+            Oceania: '大洋洲'
+        };
+
+        const referencePlanes = [
+            {
+                name: '参考平面1',
+                area: 500,
+                population: 500,
+                gdp: 10000,
+                color: '#6b7280',
+                fillColor: 'rgba(107, 114, 128, 0.16)',
+                lineColor: 'rgba(107, 114, 128, 0.78)'
+            },
+            {
+                name: '参考平面2',
+                area: 100,
+                population: 100,
+                gdp: 2000,
+                color: '#6b7280',
+                fillColor: 'rgba(107, 114, 128, 0.16)',
+                lineColor: 'rgba(107, 114, 128, 0.78)'
+            }
+        ];
+
+        const projectionChartIds = ['projection-xy', 'projection-xz', 'projection-yz'];
+        let activeContinent = null;
+        let useLogScale = false;
+        let showReferencePlane = true;
+        let currentGroupedByContinent = null;
+        let currentBounds = null;
+        let currentCountries = null;
+        let currentCategoryFilter = 'all';
+
+        function getEmbeddedCsv() {
+            return document.getElementById('embedded-csv').textContent.trim();
+        }
+
+        async function loadCsv() {
+            if (window.location.protocol === 'file:') {
+                return getEmbeddedCsv();
+            }
+
+            try {
+                const response = await fetch('world_countries_paraview.csv', { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                return await response.text();
+            } catch (error) {
+                console.warn('读取外部CSV失败，改用内嵌CSV数据:', error);
+                return getEmbeddedCsv();
+            }
+        }
+
+        function parseCsv(csv) {
+            const lines = csv.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const headers = lines.shift().split(',');
+
+            return lines.map(line => {
+                const values = line.split(',');
+                return headers.reduce((row, header, index) => {
+                    row[header] = values[index];
+                    return row;
+                }, {});
+            });
+        }
+
+        function showError(message) {
+            document.getElementById('plot').innerHTML = `<div class="loading error">${message}</div>`;
+        }
+
+        async function initChart() {
+            if (!window.Plotly) {
+                showError('无法加载 Plotly 图表库，请确认当前电脑可以访问互联网。');
+                return;
+            }
+
+            try {
+                const csv = await loadCsv();
+                const data = parseCsv(csv);
+                visualizeData(data);
+            } catch (error) {
+                console.error('数据加载失败:', error);
+                showError('无法加载CSV数据。');
+            }
+        }
+
+        function getBounds(countries) {
+            return countries.reduce((bounds, country) => ({
+                areaMin: Math.min(bounds.areaMin, country.area),
+                areaMax: Math.max(bounds.areaMax, country.area),
+                populationMin: Math.min(bounds.populationMin, country.population),
+                populationMax: Math.max(bounds.populationMax, country.population),
+                gdpMin: Math.min(bounds.gdpMin, country.gdp),
+                gdpMax: Math.max(bounds.gdpMax, country.gdp)
+            }), {
+                areaMin: Infinity,
+                areaMax: -Infinity,
+                populationMin: Infinity,
+                populationMax: -Infinity,
+                gdpMin: Infinity,
+                gdpMax: -Infinity
+            });
+        }
+
+        function createLogTicks(min, max) {
+            const ticks = [];
+            const start = Math.floor(Math.log10(min));
+            const end = Math.ceil(Math.log10(max));
+
+            for (let exponent = start; exponent <= end; exponent += 1) {
+                const value = 10 ** exponent;
+                if (value >= min && value <= max) {
+                    ticks.push(value);
+                }
+            }
+
+            return ticks;
+        }
+
+        function createLinearTicks(min, max, count = 6) {
+            if (min === max) return [min];
+
+            const ticks = [];
+            const step = (max - min) / (count - 1);
+
+            for (let index = 0; index < count; index += 1) {
+                ticks.push(min + step * index);
+            }
+
+            return ticks;
+        }
+
+        function createScaleTicks(min, max) {
+            return useLogScale ? createLogTicks(min, max) : createLinearTicks(min, max);
+        }
+
+        function getDisplayBounds(bounds) {
+            if (useLogScale) {
+                return { ...bounds };
+            }
+
+            return {
+                ...bounds,
+                areaMin: 0,
+                populationMin: 0,
+                gdpMin: 0
+            };
+        }
+
+        function createLinearAxisRange(max) {
+            return [0, max * 1.05];
+        }
+
+        function getLinearRangeForKey(key) {
+            const maxKeyByDataKey = {
+                area: 'areaMax',
+                population: 'populationMax',
+                gdp: 'gdpMax'
+            };
+
+            if (useLogScale || !currentBounds) return {};
+
+            return { range: createLinearAxisRange(currentBounds[maxKeyByDataKey[key]]) };
+        }
+
+        function addLineSegment(target, x1, y1, z1, x2, y2, z2) {
+            target.x.push(x1, x2, null);
+            target.y.push(y1, y2, null);
+            target.z.push(z1, z2, null);
+        }
+
+        function create3DGridTraces(bounds) {
+            const areaTicks = createScaleTicks(bounds.areaMin, bounds.areaMax);
+            const populationTicks = createScaleTicks(bounds.populationMin, bounds.populationMax);
+            const gdpTicks = createScaleTicks(bounds.gdpMin, bounds.gdpMax);
+
+            const xy = { x: [], y: [], z: [] };
+            const xz = { x: [], y: [], z: [] };
+            const yz = { x: [], y: [], z: [] };
+
+            areaTicks.forEach(area => {
+                addLineSegment(xy, area, bounds.populationMin, bounds.gdpMin, area, bounds.populationMax, bounds.gdpMin);
+                addLineSegment(xz, area, bounds.populationMin, bounds.gdpMin, area, bounds.populationMin, bounds.gdpMax);
+            });
+
+            populationTicks.forEach(population => {
+                addLineSegment(xy, bounds.areaMin, population, bounds.gdpMin, bounds.areaMax, population, bounds.gdpMin);
+                addLineSegment(yz, bounds.areaMin, population, bounds.gdpMin, bounds.areaMin, population, bounds.gdpMax);
+            });
+
+            gdpTicks.forEach(gdp => {
+                addLineSegment(xz, bounds.areaMin, bounds.populationMin, gdp, bounds.areaMax, bounds.populationMin, gdp);
+                addLineSegment(yz, bounds.areaMin, bounds.populationMin, gdp, bounds.areaMin, bounds.populationMax, gdp);
+            });
+
+            const gridStyle = {
+                type: 'scatter3d',
+                mode: 'lines',
+                showlegend: false,
+                hoverinfo: 'skip',
+                line: {
+                    color: 'rgba(107, 114, 128, 0.42)',
+                    width: 2
+                }
+            };
+
+            return [
+                { ...gridStyle, ...xy, name: 'X-Y grid' },
+                { ...gridStyle, ...xz, name: 'X-Z grid' },
+                { ...gridStyle, ...yz, name: 'Y-Z grid' }
+            ];
+        }
+
+        function create3DAxisTraces(bounds) {
+            const axisStyle = {
+                type: 'scatter3d',
+                mode: 'lines+text',
+                showlegend: false,
+                hoverinfo: 'skip',
+                textposition: 'top center',
+                textfont: { size: 12, color: '#111827' }
+            };
+
+            return [
+                {
+                    ...axisStyle,
+                    name: 'X axis',
+                    x: [0, bounds.areaMax],
+                    y: [0, 0],
+                    z: [0, 0],
+                    text: ['', '面积'],
+                    line: { color: '#dc2626', width: 7 }
+                },
+                {
+                    ...axisStyle,
+                    name: 'Y axis',
+                    x: [0, 0],
+                    y: [0, bounds.populationMax],
+                    z: [0, 0],
+                    text: ['', '人口'],
+                    line: { color: '#2563eb', width: 7 }
+                },
+                {
+                    ...axisStyle,
+                    name: 'Z axis',
+                    x: [0, 0],
+                    y: [0, 0],
+                    z: [0, bounds.gdpMax],
+                    text: ['', 'GDP'],
+                    line: { color: '#059669', width: 7 }
+                }
+            ];
+        }
+
+        function createReferencePlaneTraces() {
+            if (useLogScale || !showReferencePlane) return [];
+
+            return referencePlanes.flatMap(plane => {
+                const { name, area, population, gdp, fillColor, lineColor } = plane;
+                const planeLines = { x: [], y: [], z: [] };
+                const fractions = [0, 0.25, 0.5, 0.75, 1];
+
+                fractions.forEach(fraction => {
+                    addLineSegment(
+                        planeLines,
+                        area * (1 - fraction), 0, gdp * fraction,
+                        0, population * (1 - fraction), gdp * fraction
+                    );
+                    addLineSegment(
+                        planeLines,
+                        area * (1 - fraction), population * fraction, 0,
+                        0, population * fraction, gdp * (1 - fraction)
+                    );
+                    addLineSegment(
+                        planeLines,
+                        area * fraction, population * (1 - fraction), 0,
+                        area * fraction, 0, gdp * (1 - fraction)
+                    );
+                });
+
+                // Create fill surface using scatter3d markers
+                const fillPoints = { x: [], y: [], z: [] };
+                const density = 8;
+                for (let i = 0; i <= density; i++) {
+                    const t = i / density;
+                    for (let j = 0; j <= density; j++) {
+                        const s = j / density;
+                        fillPoints.x.push(area * (1 - t) * (1 - s));
+                        fillPoints.y.push(population * s);
+                        fillPoints.z.push(gdp * t);
+                    }
+                }
+
+                return [
+                    {
+                        type: 'scatter3d',
+                        mode: 'markers',
+                        name: `${name}填充`,
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        ...fillPoints,
+                        marker: {
+                            size: 5,
+                            color: fillColor,
+                            opacity: 0.6
+                        }
+                    },
+                    {
+                        type: 'scatter3d',
+                        mode: 'lines',
+                        name: `${name}线框`,
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        ...planeLines,
+                        line: {
+                            color: lineColor,
+                            width: 2
+                        }
+                    },
+                    {
+                        type: 'scatter3d',
+                        mode: 'text',
+                        name: `${name}标签`,
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        x: [area / 3],
+                        y: [population / 3],
+                        z: [gdp / 3],
+                        text: [name],
+                        textfont: {
+                            size: 12,
+                            color: '#6b7280'
+                        }
+                    }
+                ];
+            });
+        }
+
+        function createCountryObjects(data) {
+            const countries = [];
+
+            data.forEach(row => {
+                if (!row.Country || !row.Continent) return;
+
+                const area = Number(row.Area) / 10000;
+                const population = Number(row.Population) / 1000000;
+                const gdp = Number(row.GDP) / 1000;
+
+                if (!Number.isFinite(area) || !Number.isFinite(population) || !Number.isFinite(gdp)) return;
+                if (area <= 0 || population <= 0 || gdp <= 0) return;
+
+                countries.push({
+                    country: row.Country,
+                    area,
+                    population,
+                    gdp,
+                    continent: row.Continent
+                });
+            });
+
+            return countries;
+        }
+
+        function groupByContinent(countries) {
+            return countries.reduce((groups, country) => {
+                if (!groups[country.continent]) {
+                    groups[country.continent] = [];
+                }
+
+                groups[country.continent].push(country);
+                return groups;
+            }, {});
+        }
+
+        function createCountryTraces(groupedByContinent) {
+            return Object.entries(groupedByContinent).map(([continent, countries]) => ({
+                x: countries.map(country => country.area),
+                y: countries.map(country => country.population),
+                z: countries.map(country => country.gdp),
+                mode: 'markers',
+                type: 'scatter3d',
+                name: continentNames[continent] || continent,
+                legendgroup: continent,
+                text: countries.map(country => country.country),
+                marker: {
+                    size: 3,
+                    color: continentColors[continent] || '#111827',
+                    opacity: 0.82,
+                    line: {
+                        color: '#fff',
+                        width: 1
+                    }
+                },
+                hovertemplate: '<b>%{text}</b><br>' +
+                    '面积: %{x:.1f}万km²<br>' +
+                    '人口: %{y:.1f}百万<br>' +
+                    'GDP: %{z:.1f}十亿$<br>' +
+                    '<extra></extra>'
+            }));
+        }
+
+        function visualizeData(data) {
+            const countries = createCountryObjects(data);
+
+            if (!countries.length) {
+                showError('CSV中没有可绘制的数据。');
+                return;
+            }
+
+            const groupedByContinent = groupByContinent(countries);
+            const bounds = getBounds(countries);
+            currentGroupedByContinent = groupedByContinent;
+            currentBounds = bounds;
+            currentCountries = countries;
+
+            renderCharts();
+            updateLegend(groupedByContinent);
+            updateScaleToggle();
+            bindScaleToggle();
+            updateReferencePlaneToggle();
+            bindReferencePlaneToggle();
+            bindCategoryButtons();
+            updateDataDisplay();
+        }
+
+        function renderCharts() {
+            if (!currentGroupedByContinent || !currentBounds) return;
+
+            const displayBounds = getDisplayBounds(currentBounds);
+            const traces = [
+                ...create3DGridTraces(displayBounds),
+                ...create3DAxisTraces(displayBounds),
+                ...createReferencePlaneTraces(),
+                ...createCountryTraces(currentGroupedByContinent)
+            ];
+
+            drawMainChart(traces, displayBounds);
+            requestAnimationFrame(() => drawProjectionCharts(currentGroupedByContinent));
+        }
+
+        function drawMainChart(traces, displayBounds) {
+            const axisType = useLogScale ? 'log' : 'linear';
+            const scaleLabel = useLogScale ? 'Log Scale' : 'Linear Scale';
+            const linearAxisRanges = useLogScale ? {} : {
+                xRange: createLinearAxisRange(displayBounds.areaMax),
+                yRange: createLinearAxisRange(displayBounds.populationMax),
+                zRange: createLinearAxisRange(displayBounds.gdpMax)
+            };
+            const layout = {
+                title: {
+                    text: `世界国家3D数据可视化 - ${scaleLabel}`,
+                    font: { size: 16 }
+                },
+                scene: {
+                    xaxis: {
+                        title: '面积 (万km²)',
+                        backgroundcolor: 'rgba(243, 244, 246, 0.82)',
+                        gridcolor: '#cbd5e1',
+                        gridwidth: 2,
+                        linecolor: '#dc2626',
+                        linewidth: 5,
+                        showbackground: true,
+                        showgrid: true,
+                        showline: true,
+                        type: axisType,
+                        ...(linearAxisRanges.xRange ? { range: linearAxisRanges.xRange } : {})
+                    },
+                    yaxis: {
+                        title: '人口 (百万)',
+                        backgroundcolor: 'rgba(243, 244, 246, 0.82)',
+                        gridcolor: '#cbd5e1',
+                        gridwidth: 2,
+                        linecolor: '#2563eb',
+                        linewidth: 5,
+                        showbackground: true,
+                        showgrid: true,
+                        showline: true,
+                        type: axisType,
+                        ...(linearAxisRanges.yRange ? { range: linearAxisRanges.yRange } : {})
+                    },
+                    zaxis: {
+                        title: 'GDP (十亿$)',
+                        backgroundcolor: 'rgba(243, 244, 246, 0.82)',
+                        gridcolor: '#cbd5e1',
+                        gridwidth: 2,
+                        linecolor: '#059669',
+                        linewidth: 5,
+                        showbackground: true,
+                        showgrid: true,
+                        showline: true,
+                        type: axisType,
+                        ...(linearAxisRanges.zRange ? { range: linearAxisRanges.zRange } : {})
+                    },
+                    camera: {
+                        eye: { x: 1.5, y: 1.5, z: 1.3 },
+                        projection: { type: 'orthographic' }
+                    }
+                },
+                margin: { l: 0, r: 0, b: 0, t: 42 },
+                showlegend: true,
+                legend: {
+                    x: 0.02,
+                    y: 0.98,
+                    bgcolor: 'rgba(255, 255, 255, 0.86)',
+                    bordercolor: '#d1d5db',
+                    borderwidth: 1
+                },
+                font: { family: 'Arial, Microsoft YaHei, sans-serif' }
+            };
+
+            const mainPlot = document.getElementById('plot');
+
+            Plotly.newPlot(mainPlot, traces, layout, { responsive: true, displayModeBar: false }).then(() => {
+                bindMainLegendClick(mainPlot);
+                applyContinentFocus();
+            });
+        }
+
+        function drawProjectionCharts(groupedByContinent) {
+            drawProjectionChart('projection-xy', groupedByContinent, {
+                title: 'X-Y 投影：面积 × 人口',
+                xKey: 'area',
+                yKey: 'population',
+                xTitle: '面积 (万km²)',
+                yTitle: '人口 (百万)'
+            });
+
+            drawProjectionChart('projection-xz', groupedByContinent, {
+                title: 'X-Z 投影：面积 × GDP',
+                xKey: 'area',
+                yKey: 'gdp',
+                xTitle: '面积 (万km²)',
+                yTitle: 'GDP (十亿$)'
+            });
+
+            drawProjectionChart('projection-yz', groupedByContinent, {
+                title: 'Y-Z 投影：人口 × GDP',
+                xKey: 'population',
+                yKey: 'gdp',
+                xTitle: '人口 (百万)',
+                yTitle: 'GDP (十亿$)'
+            });
+        }
+
+        function createReferenceProjectionTraces(options) {
+            if (useLogScale || !showReferencePlane) return [];
+
+            return referencePlanes.flatMap(plane => {
+                const xIntercept = plane[options.xKey];
+                const yIntercept = plane[options.yKey];
+
+                return [
+                    {
+                        x: [0, xIntercept, 0, 0],
+                        y: [0, 0, yIntercept, 0],
+                        mode: 'lines',
+                        type: 'scatter',
+                        name: `${plane.name}投影`,
+                        showlegend: false,
+                        hovertemplate: '参考平面投影<br>' +
+                            `${options.xTitle}: ${xIntercept}<br>` +
+                            `${options.yTitle}: ${yIntercept}<br>` +
+                            '<extra></extra>',
+                        fill: 'toself',
+                        fillcolor: plane.fillColor,
+                        line: {
+                            color: plane.lineColor,
+                            width: 2
+                        }
+                    },
+                    {
+                        x: [xIntercept / 3],
+                        y: [yIntercept / 3],
+                        mode: 'text',
+                        type: 'scatter',
+                        name: `${plane.name}标签`,
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        text: [plane.name],
+                        textfont: {
+                            size: 11,
+                            color: plane.color
+                        }
+                    }
+                ];
+            });
+        }
+
+        function drawProjectionChart(targetId, groupedByContinent, options) {
+            const axisType = useLogScale ? 'log' : 'linear';
+            const scaleLabel = useLogScale ? 'Log' : 'Linear';
+            const traces = [
+                ...createReferenceProjectionTraces(options),
+                ...Object.entries(groupedByContinent).map(([continent, countries]) => ({
+                x: countries.map(country => country[options.xKey]),
+                y: countries.map(country => country[options.yKey]),
+                text: countries.map(country => country.country),
+                customdata: countries.map(country => [country.continent, country.area, country.population, country.gdp]),
+                mode: 'markers',
+                type: 'scatter',
+                name: continentNames[continent] || continent,
+                legendgroup: continent,
+                showlegend: false,
+                marker: {
+                    size: 8,
+                    color: continentColors[continent] || '#111827',
+                    opacity: 0.78,
+                    line: {
+                        color: '#fff',
+                        width: 1
+                    }
+                },
+                hovertemplate: '<b>%{text}</b><br>' +
+                    '大洲: %{customdata[0]}<br>' +
+                    '面积: %{customdata[1]:.1f}万km²<br>' +
+                    '人口: %{customdata[2]:.1f}百万<br>' +
+                    'GDP: %{customdata[3]:.1f}十亿$<br>' +
+                    '<extra></extra>'
+                }))
+            ];
+
+            const layout = {
+                title: {
+                    text: `${options.title} (${scaleLabel})`,
+                    font: { size: 14 }
+                },
+                margin: { l: 58, r: 18, b: 52, t: 44 },
+                xaxis: {
+                    title: options.xTitle,
+                    type: axisType,
+                    showgrid: true,
+                    gridcolor: '#e5e7eb',
+                    zeroline: false,
+                    linecolor: '#94a3b8',
+                    ...getLinearRangeForKey(options.xKey)
+                },
+                yaxis: {
+                    title: options.yTitle,
+                    type: axisType,
+                    showgrid: true,
+                    gridcolor: '#e5e7eb',
+                    zeroline: false,
+                    linecolor: '#94a3b8',
+                    ...getLinearRangeForKey(options.yKey)
+                },
+                plot_bgcolor: '#ffffff',
+                paper_bgcolor: '#ffffff',
+                font: { family: 'Arial, Microsoft YaHei, sans-serif', size: 11 }
+            };
+
+            Plotly.newPlot(targetId, traces, layout, { responsive: true, displayModeBar: false }).then(applyContinentFocus);
+        }
+
+        function bindMainLegendClick(mainPlot) {
+            if (mainPlot.dataset.legendClickBound === 'true') return;
+
+            mainPlot.on('plotly_legendclick', event => {
+                const trace = event.data[event.curveNumber];
+                const continent = trace && trace.legendgroup;
+
+                if (continent && continentColors[continent]) {
+                    toggleContinentFocus(continent);
+                }
+
+                return false;
+            });
+
+            mainPlot.on('plotly_legenddoubleclick', () => false);
+
+            mainPlot.dataset.legendClickBound = 'true';
+        }
+
+        function toggleContinentFocus(continent) {
+            activeContinent = activeContinent === continent ? null : continent;
+            applyContinentFocus();
+        }
+
+        function hexToRgba(hex, alpha) {
+            const normalized = hex.replace('#', '');
+            const r = parseInt(normalized.slice(0, 2), 16);
+            const g = parseInt(normalized.slice(2, 4), 16);
+            const b = parseInt(normalized.slice(4, 6), 16);
+
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function getContinentTraceUpdates(chartId, includeText) {
+            const chart = document.getElementById(chartId);
+            const traceIndexes = [];
+            const markerOpacity = [];
+            const textColors = [];
+
+            if (!chart || !chart.data) {
+                return { chart, traceIndexes, markerOpacity, textColors };
+            }
+
+            chart.data.forEach((trace, index) => {
+                const continent = trace.legendgroup;
+                if (!continent || !continentColors[continent]) return;
+
+                const isFocused = !activeContinent || continent === activeContinent;
+                traceIndexes.push(index);
+                markerOpacity.push(isFocused ? 0.84 : 0.12);
+
+                if (includeText) {
+                    textColors.push(hexToRgba(continentColors[continent], isFocused ? 1 : 0.18));
+                }
+            });
+
+            return { chart, traceIndexes, markerOpacity, textColors };
+        }
+
+        function restyleChartFocus(chartId, includeText = false) {
+            const { chart, traceIndexes, markerOpacity, textColors } = getContinentTraceUpdates(chartId, includeText);
+
+            if (!chart || !traceIndexes.length) return;
+
+            Plotly.restyle(chart, { 'marker.opacity': markerOpacity }, traceIndexes);
+
+            if (includeText) {
+                Plotly.restyle(chart, { 'textfont.color': textColors }, traceIndexes);
+            }
+        }
+
+        function applyContinentFocus() {
+            restyleChartFocus('plot');
+            projectionChartIds.forEach(chartId => restyleChartFocus(chartId));
+            syncSidebarLegendFocus();
+        }
+
+        function getCountryCategory(country) {
+            const area1 = 500, pop1 = 500, gdp1 = 10000;
+            const area2 = 100, pop2 = 100, gdp2 = 2000;
+            
+            const ratio1 = country.area / area1 + country.population / pop1 + country.gdp / gdp1;
+            const ratio2 = country.area / area2 + country.population / pop2 + country.gdp / gdp2;
+            
+            if (ratio1 > 1) return 'category1';
+            if (ratio2 > 1) return 'category2';
+            return 'category3';
+        }
+
+        function getFilteredCountries() {
+            if (!currentCountries) return [];
+            
+            if (currentCategoryFilter === 'all') {
+                return currentCountries;
+            }
+            
+            return currentCountries.filter(c => getCountryCategory(c) === currentCategoryFilter);
+        }
+
+        function updateDataDisplay() {
+            const container = document.getElementById('data-display');
+            const filtered = getFilteredCountries().sort((a, b) => b.area - a.area);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="color: #999; text-align: center; padding: 20px;">无数据</div>';
+                return;
+            }
+            
+            container.innerHTML = filtered.slice(0, 20).map(country => `
+                <div class="country-item">
+                    <div class="country-name">${country.country}</div>
+                    <div class="country-data">
+                        面积: ${country.area.toFixed(2)}万km²<br>
+                        人口: ${country.population.toFixed(2)}百万<br>
+                        GDP: ${country.gdp.toFixed(2)}十亿$<br>
+                        大洲: ${country.continent}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function bindCategoryButtons() {
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentCategoryFilter = btn.dataset.category;
+                    updateDataDisplay();
+                });
+            });
+        }
+
+        function bindScaleToggle() {
+            const button = document.getElementById('scale-toggle');
+            if (!button || button.dataset.bound === 'true') return;
+
+            button.addEventListener('click', () => {
+                useLogScale = !useLogScale;
+                updateScaleToggle();
+                renderCharts();
+            });
+
+            button.dataset.bound = 'true';
+        }
+
+        function updateScaleToggle() {
+            const button = document.getElementById('scale-toggle');
+            if (!button) return;
+
+            button.textContent = useLogScale ? '当前：Log Scale' : '当前：Linear / No Scale';
+            button.setAttribute('aria-pressed', String(useLogScale));
+            updateReferencePlaneToggle();
+        }
+
+        function bindReferencePlaneToggle() {
+            const button = document.getElementById('reference-plane-toggle');
+            if (!button || button.dataset.bound === 'true') return;
+
+            button.addEventListener('click', () => {
+                showReferencePlane = !showReferencePlane;
+                updateReferencePlaneToggle();
+                renderCharts();
+            });
+
+            button.dataset.bound = 'true';
+        }
+
+        function updateReferencePlaneToggle() {
+            const button = document.getElementById('reference-plane-toggle');
+            if (!button) return;
+
+            button.textContent = showReferencePlane ? '参考平面：显示' : '参考平面：隐藏';
+            button.setAttribute('aria-pressed', String(showReferencePlane));
+            button.title = useLogScale ? '参考平面只在 Linear / No Scale 模式显示' : '';
+        }
+
+        function syncSidebarLegendFocus() {
+            document.querySelectorAll('.legend-item[data-continent]').forEach(item => {
+                const continent = item.dataset.continent;
+                const isActive = activeContinent === continent;
+                const isDimmed = Boolean(activeContinent) && !isActive;
+
+                item.classList.toggle('is-active', isActive);
+                item.classList.toggle('is-dimmed', isDimmed);
+                item.setAttribute('aria-pressed', String(isActive));
+            });
+        }
+
+        function updateLegend(groupedByContinent) {
+            const legendDiv = document.getElementById('legend');
+
+            legendDiv.innerHTML = Object.entries(groupedByContinent).map(([continent, countries]) => `
+                <div class="legend-item" data-continent="${continent}" role="button" tabindex="0" aria-pressed="false">
+                    <div class="legend-color" style="background-color: ${continentColors[continent] || '#111827'}"></div>
+                    <div class="legend-label">
+                        <strong>${continentNames[continent] || continent}</strong><br>
+                        <span style="font-size: 11px; color: #6b7280;">${countries.length} 个国家</span>
+                    </div>
+                </div>
+            `).join('');
+
+            legendDiv.querySelectorAll('.legend-item[data-continent]').forEach(item => {
+                item.addEventListener('click', () => toggleContinentFocus(item.dataset.continent));
+                item.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggleContinentFocus(item.dataset.continent);
+                    }
+                });
+            });
+
+            syncSidebarLegendFocus();
+        }
+
+        window.addEventListener('DOMContentLoaded', initChart);
+    </script>
+</body>
+</html>
